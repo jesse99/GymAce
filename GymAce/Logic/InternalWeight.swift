@@ -160,6 +160,7 @@ func enumeratePlates(_ plates: [Plate], bar: Float?, dual: Bool, units: Units) -
     var n: UInt64 = 0
     var candidates: [Int: [Plate]] = [:]        // the Int is actually a weight (iffy to use Float as a dictionary key)
     while let new = increment(n, plates) {
+        // Note that if this code is changed current_version should be changed.
         n = new
         let candidate = getCandidate(n, plates)
 
@@ -168,19 +169,24 @@ func enumeratePlates(_ plates: [Plate], bar: Float?, dual: Bool, units: Units) -
         }
         
         let candidate_weight = 1000 * Int(weight)
-        let candidate_count = candidate.reduce(0) { $0 + $1.count}
+        let candidate_count = candidate.reduce(0) {$0 + $1.count}
         if let old = candidates[candidate_weight] {
             // Prefer fewer plates, e.g. [45] over [25 + 10x2].
-            let old_count = old.reduce(0) { $0 + $1.count}
+            let old_count = old.reduce(0) {$0 + $1.count}
             if candidate_count < old_count {
                 candidates[candidate_weight] = candidate
             }
             
             // Prefer larger plates, e.g. [45x2 + 5] over [45 + 25x2].
-            if candidate_count == old_count {
-                if let candidate_max = candidate.map({$0.weight * Float($0.count)}).max(),
-                   let old_max = old.map({$0.weight * Float($0.count)}).max(), candidate_max > old_max {
-                    candidates[candidate_weight] = candidate
+            else if candidate_count == old_count {
+                // TODO this isn't quite right: need to do something similar for each weight
+                // might want a Plates type that keeps the plates sorted and have some sort of isBetter method
+                if let largest_candidate = candidate.max(by: {$0.weight < $1.weight}), let largest_old = old.max(by: {$0.weight < $1.weight}) {
+                    if largest_candidate.weight > largest_old.weight {
+                        candidates[candidate_weight] = candidate
+                    } else if largest_candidate.weight == largest_old.weight || largest_candidate.count > largest_old.count {
+                        candidates[candidate_weight] = candidate
+                    }
                 }
             }
         } else {

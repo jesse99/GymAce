@@ -134,6 +134,8 @@ struct Plate: CustomDebugStringConvertible, Codable, Comparable, Equatable {
     }
 }
 
+fileprivate let current_version = 1
+
 /// Dual is used for equipment like barbells where plates are added to both sides. When
 /// displaying plate counts to the user only the plates for one side are listed. Single is
 /// used for things like T-bar rows.
@@ -142,6 +144,7 @@ final class PlateWeights: Codable {
     var bar: Float?
     var units: Units
     let dual: Bool
+    let version: Int?
     
     // All non-duplicate combinations of plates for every weight sorted by smallest
     // weight to largest. Note that these are always plates added to one side of the bar.
@@ -152,6 +155,7 @@ final class PlateWeights: Codable {
         self.plates = plates.sorted(by: {$1.weight < $0.weight})
         self.bar = bar
         self.units = units
+        self.version = current_version
     }
     
     func description() -> String {
@@ -186,7 +190,8 @@ final class PlateWeights: Codable {
             }
         }
 #endif
-        if combos.isEmpty {
+        let reload = combos.isEmpty || version == nil || version! != current_version
+        if reload {
             combos = enumeratePlates(plates, bar: bar, dual: dual, units: units)
         }
         return combos
