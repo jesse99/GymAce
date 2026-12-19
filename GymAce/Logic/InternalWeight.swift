@@ -1,8 +1,6 @@
 // These items should only be used by WeightSet.
 import Foundation
 
-let MaxPlates: Int = 9  // can make this much larger if enumeratePlates is changed to use UInt128
-
 enum InternalWeight: Codable {
     case Discrete(Float, Units)
     case Error(String, Float)
@@ -73,7 +71,7 @@ func enumeratePlates(_ plates: [Plate], bar: Float?, dual: Bool, units: Units) -
     // the 2 means 2 of the smallest plate, 0 of the next largest, 4 of the next, and
     // 5 of the largest plate.
     struct EncodedCounts: Sequence {
-        let n: UInt64
+        let n: UInt128
 
         // Returns (count, index) tuples where count is the number of plates at index
         // where the first tuple is index 0 and represents the largest plate. So for
@@ -84,15 +82,15 @@ func enumeratePlates(_ plates: [Plate], bar: Float?, dual: Bool, units: Units) -
     }
 
     struct EncodedIterator: IteratorProtocol {
-        var n: UInt64
-        var i: UInt64
+        var n: UInt128
+        var i: UInt128
         
-        init(_ n: UInt64) {
+        init(_ n: UInt128) {
             self.n = n
             self.i = 0
         }
         
-        mutating func next() -> (Int, UInt64)? {
+        mutating func next() -> (Int, UInt128)? {
             if self.n > 0 {
                 let count = self.n % 10
                 let index = self.i
@@ -114,11 +112,11 @@ func enumeratePlates(_ plates: [Plate], bar: Float?, dual: Bool, units: Units) -
     }
     
     // Returns .Valid if n is compatible with the specified plates.
-    func isValid(_ n: UInt64, _ plates: [Plate]) -> Status {
+    func isValid(_ n: UInt128, _ plates: [Plate]) -> Status {
         for (count, index) in EncodedCounts(n: n) {
             if index >= plates.count {
                 return .Overflow
-            } else if 2 * count > plates[Int(index)].count {
+            } else if 2 * count > plates[Int(index)].count {    // TODO should the 2 be only for dual plates?
                 return .Invalid
             }
         }
@@ -126,7 +124,7 @@ func enumeratePlates(_ plates: [Plate], bar: Float?, dual: Bool, units: Units) -
     }
 
     // Attempt to increment n until we run out of plates.
-    func increment(_ n: UInt64, _ plates: [Plate]) -> UInt64? {
+    func increment(_ n: UInt128, _ plates: [Plate]) -> UInt128? {
         var n = n
         while true {
             n += 1
@@ -141,7 +139,7 @@ func enumeratePlates(_ plates: [Plate], bar: Float?, dual: Bool, units: Units) -
     // Get the set of plates for an encoded weight. Note that we may not use
     // these plates, e.g. there might be a set of plates for the total weight
     // that uses less plates.
-    func getCandidate(_ n: UInt64, _ plates: [Plate]) -> [Plate] {
+    func getCandidate(_ n: UInt128, _ plates: [Plate]) -> [Plate] {
         var possible: [Plate] = []
         possible.reserveCapacity(plates.count)
         for (count, index) in EncodedCounts(n: n) {
@@ -157,7 +155,7 @@ func enumeratePlates(_ plates: [Plate], bar: Float?, dual: Bool, units: Units) -
     // I expect that there are smarter ways to do this, but:
     // 1) This is very fast even with lots of plate sizes and counts.
     // 2) This will work even for those unfortunates with really weird collections of plates.
-    var n: UInt64 = 0
+    var n: UInt128 = 0
     var candidates: [Int: [Plate]] = [:]        // the Int is actually a weight (iffy to use Float as a dictionary key)
     while let new = increment(n, plates) {
         // Note that if this code is changed current_version should be changed.

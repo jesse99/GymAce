@@ -97,7 +97,7 @@ struct Plate: CustomDebugStringConvertible, Codable, Comparable, Equatable {
     
     init(_ weight: Float, _ count: Int) {
         self.weight = weight
-        self.count = min(count, MaxPlates)
+        self.count = count
     }
     
     func totalWeight() -> Float {

@@ -172,8 +172,8 @@ struct EditPlates: View {
             addErr = "Expected a number for Count, but found '\(self.pcount)'."
             return
         }
-        if count > MaxPlates {
-            addErr = "For now, the number of plates must be \(MaxPlates) or less."
+        if count > 100 {    // really 128 (for UInt128) but this is already crazy large
+            addErr = "The number of plates must be 100 or less."
             return
         }
 
