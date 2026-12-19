@@ -178,6 +178,29 @@ func joinReps(_ labels: [String]) -> String {
     }.joined(separator: ", ")
 }
 
+// TODO these names are kind of terrible
+// sould they be named after usage? or take a pattern? or enum?
+func secsToMinStr(_ secs: Int) -> String {
+    if secs > 60*60 {
+        let h = Int(Float(secs)/(60.0*60.0))
+        let m = (secs - 60*60*h)/60
+        if m > 0 {
+            return String(format: "%dh %dm", h, m)
+        } else if h == 1 {
+            return "1 hour"
+        } else {
+            return String(format: "%d hours", h)
+        }
+    } else if secs > 60 {
+        let n = Float(secs)/60.0
+        return String(format: "%.1f mins", n)
+    } else if secs == 1 {
+        return "1 sec"
+    } else {
+        return "\(secs) secs"
+    }
+}
+
 func secsToLongStr(_ secs: Int) -> String {
     if secs > 60*60 {
         let n = Float(secs)/(60.0*60.0)

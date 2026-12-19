@@ -82,7 +82,7 @@ struct WorkoutView: View {
         
         if let elapsed = workout.elapsed {
             if elapsed > 2*60 {
-                s = "Worked out for \(secsToLongStr(Int(elapsed))). "
+                s = "Worked out for \(secsToMinStr(Int(elapsed)))"
             }
         }
 
