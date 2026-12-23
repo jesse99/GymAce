@@ -3,75 +3,6 @@ import Foundation
 import StoreKit // Required for requestReview
 import SwiftUI
 
-fileprivate var heartRates: [String] = []
-fileprivate var lastSecs = -1
-
-// 1 through 5, see https://www.puregym.com/blog/exercise-heart-rate-zones-explained/
-func getZone(_ hr: Double) -> Int? {
-    guard let age = healthKit.age() else {return nil}
-    let max = Double(220 - age)
-    let percent = 100.0 * hr / max
-    if percent < 60 {
-        return 1
-    } else if percent < 70 {
-        return 2
-    } else if percent < 80 {
-        return 3
-    } else if percent < 90 {
-        return 4
-    } else {
-        return 5
-    }
-}
-
-func mapRate(_ r: String) -> AttributedString {
-    if let i = r.firstIndex(of: "z") {
-        let j = r.index(after: i)
-        let k = r.index(after: j)
-        var a = AttributedString(r.replacingCharacters(in: i..<k, with: ""))
-        if r.contains("z1") {
-            a.foregroundColor = .black  // Very easy, can chat freely
-        } else if r.contains("z2") {
-            a.foregroundColor = .green  // Easy, full sentences
-        } else if r.contains("z3") {
-            a.foregroundColor = .yellow // Moderate, short sentences
-        } else if r.contains("z4") {
-            a.foregroundColor = .orange // Hard, a few words at a time
-        } else  {
-            a.foregroundColor = .red    // Maximum, cannot talk
-        }
-        return a
-    } else {
-        return AttributedString(r)
-    }
-}
-
-func getHeartRate(_ secs: Int) -> AttributedString? {
-    if healthKit.enabled && healthKit.inProgress {
-        if secs != lastSecs {
-            if abs(secs) % 5 == 0 || lastSecs < 0 {  // fetch often so we should always have a sample
-                healthKit.fetchHeartRate()
-            }
-            if abs(secs) % 10 == 0 {                // sample less because it's beats per minute...
-                if let hr = healthKit.popHeartRate() {
-                    if let zone = getZone(hr) {
-                        heartRates.append("\(Int(hr))z\(zone)")
-                    } else {
-                        heartRates.append("\(Int(hr))")
-                    }
-                }
-            }
-            lastSecs = secs
-        }
-        if !heartRates.isEmpty {
-            let slabels = joinLabelArray(heartRates)
-            let alabels = slabels.map {mapRate($0)}
-            return alabels.joined(separator: ", ") + AttributedString(" bpm")
-        }
-    }
-    return nil
-}
-
 @ViewBuilder
 func createRestingTimerView(_ remaining: Int) -> some View {
     let title: String = if remaining > 0 {  // was getting compiler errors trying to destructure a tuple of (title, color)
@@ -100,7 +31,7 @@ struct ExerciseView: View { // TODO can use @Environment(\.dynamicTypeSize) to s
     var workout: Workout
     var exercise: Exercise
     @Bindable var entry: ExerciseEntry
-    @State var showHeartRate = false
+    @Bindable var hr: HeartRate = HeartRate.heartRate
     @State var confirmClear = false
     @State var progressed = 0
     @State var advance = false
@@ -147,9 +78,9 @@ struct ExerciseView: View { // TODO can use @Environment(\.dynamicTypeSize) to s
                         .padding(.top, 10)
                 }
             }
-            if showHeartRate {
+            if hr.enabled {
                 TimelineView(.periodic(from: .now, by: 1.0)) {context in
-                    if let hr = getHeartRate(Int(context.date.timeIntervalSince1970)) {
+                    if let hr = hr.getHeartRate() {
                         Text(hr)
                             .lineLimit(nil)
                             .fixedSize(horizontal: false, vertical: true)
@@ -310,17 +241,12 @@ struct ExerciseView: View { // TODO can use @Environment(\.dynamicTypeSize) to s
                         .foregroundColor(blueColor(colorScheme))
                 }
             }
-            if healthKit.enabled {
+            if hr.canEnable() {
                 ToolbarItem {
                     Button {
-                        showHeartRate.toggle()
-                        if showHeartRate {
-                            heartRates = []
-                            lastSecs = -1
-                            healthKit.resetHeartRate()
-                        }
+                        hr.enabled.toggle()
                     } label: {
-                        Image(systemName: showHeartRate ? "bolt.heart.fill" : "heart.fill")
+                        Image(systemName: hr.enabled ? "bolt.heart.fill" : "heart.fill")
                             .foregroundStyle(healthKit.enabled && healthKit.inProgress ? .red : Color(UIColor.systemGray))
                     }
                 }
