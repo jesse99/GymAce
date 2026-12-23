@@ -58,7 +58,7 @@ final class HealthKit: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuilderD
             return
         }
 
-        let read: Set = [hr, d, HKObjectType.workoutType()]
+        let read: Set = [hr, d, HKObjectType.workoutType(), HKCharacteristicType(.dateOfBirth)]
         let write: Set = [HKObjectType.workoutType()]
         store.requestAuthorization(toShare: write, read: read) {success, error in
             if let error {
@@ -132,6 +132,22 @@ final class HealthKit: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuilderD
                     .doubleValue(for: HKUnit.count().unitDivided(by: HKUnit.minute()))
                 heartRate = value
             }
+        }
+    }
+    
+    func age() -> Int? {
+        do {
+            let calendar = Calendar.current
+            let birthday = try store.dateOfBirthComponents()
+            guard let birthDate = calendar.date(from: birthday) else {
+                return nil
+            }
+            
+            let now = Date()
+            let components = calendar.dateComponents([.year], from: birthDate, to: now)
+            return components.year
+        } catch {
+            return nil
         }
     }
 

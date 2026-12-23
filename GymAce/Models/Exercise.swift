@@ -132,8 +132,7 @@ final class Exercise: Codable {
     }
 }
 
-/// Takes arrays like ["10s", "10s", "30s"] and converts them into "10s x2, 30s"
-func joinLabels(_ labels: [String]) -> String {
+func joinLabelArray(_ labels: [String]) -> [String] {
     var parts: [(Int, String)] = []
     
     for label in labels {
@@ -154,7 +153,12 @@ func joinLabels(_ labels: [String]) -> String {
                 "\($0.1) x\($0.0)"
 //            }
         }
-    }.joined(separator: ", ")
+    }
+}
+
+/// Takes arrays like ["10s", "10s", "30s"] and converts them into "10s x2, 30s"
+func joinLabels(_ labels: [String]) -> String {
+    joinLabelArray(labels).joined(separator: ", ")
 }
 
 /// Takes arrays like [10, 10, 5] and converts them into "2x10, 5"
